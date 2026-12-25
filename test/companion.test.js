@@ -155,6 +155,123 @@ test('DOM runtime enhances slash commands, plugins, and native gaps while protec
   controller.stop();
 });
 
+test('plugin detail translates all sections completely, recovers on React reuse, and hides floating bar on chat switch', async () => {
+  const pack = loadLocalePack('zh-CN');
+  const dom = new JSDOM(`<!doctype html><html lang="zh-CN"><body>
+    <div id="app">
+      <div data-testid="plugin-detail">
+        <p id="header-desc" class="text-muted-foreground leading-relaxed">Search, upload, download, and share files.</p>
+        <div data-testid="plugin-suggested-prompt-list">
+          <button data-testid="plugin-suggested-prompt-row"><span class="truncate">Find last quarter's budget and share it with Alex</span></button>
+          <button data-testid="plugin-suggested-prompt-row"><span class="truncate">Move this week's design exports into the Launch folder</span></button>
+          <button data-testid="plugin-suggested-prompt-row"><span class="truncate">Download the Q3 report as a PDF</span></button>
+        </div>
+        <div id="overview-body">
+          <p id="overview-p">Find and organize your Google Drive. Search across your files, tidy up folders, share them with the right people, and download or export them as PDF, CSV, or Markdown.</p>
+        </div>
+        <div id="commands-list">
+          <div>
+            <span data-testid="doc-row-title">/gdrive</span>
+            <span id="cmd-desc" class="text-muted-foreground">Browse, search, and manage Google Drive files and folders.</span>
+          </div>
+        </div>
+        <div data-markdown-root>
+          <p id="md-p">Run <code>/gdrive search</code> to locate files quickly.</p>
+        </div>
+        <footer><dd data-testid="plugin-detail-footer-version">0.0.13</dd></footer>
+      </div>
+    </div>
+  </body></html>`);
+
+  const { window } = dom;
+  const { document } = window;
+  const translationsMap = {
+    'Search, upload, download, and share files.': '搜索、上传、下载和共享文件。',
+    "Find last quarter's budget and share it with Alex": '查找上季度的预算并与 Alex 分享',
+    "Move this week's design exports into the Launch folder": '将本周的设计导出移至 Launch 文件夹中',
+    'Download the Q3 report as a PDF': '下载 PDF 格式的第三季度报告',
+    'Find and organize your Google Drive. Search across your files, tidy up folders, share them with the right people, and download or export them as PDF, CSV, or Markdown.': '查找并整理您的 Google 云端硬盘。搜索文件、整理文件夹、与合适的人共享，以及下载或导出为 PDF、CSV 或 Markdown。',
+    'Browse, search, and manage Google Drive files and folders.': '浏览、搜索和管理 Google 云端硬盘文件和文件夹。',
+    'Run ⟦0⟧ to locate files quickly.': '运行 ⟦0⟧ 快速定位文件。',
+    'Inspect repository pull requests and review comments.': '检查仓库 Pull Request 及代码评审意见。'
+  };
+
+  const mockBridge = {
+    async getState() { return { config: { enabled: true }, stats: { cacheCount: 8 } }; },
+    async setConfig(cfg) { return { config: cfg }; },
+    async translateBatch(texts) {
+      const translations = {};
+      for (const t of texts) {
+        if (translationsMap[t]) translations[t] = translationsMap[t];
+      }
+      return { translations, cacheSize: Object.keys(translationsMap).length };
+    }
+  };
+
+  const controller = startCompanionRuntime({ window, document, pack, bridge: mockBridge });
+  await new Promise(resolve => setTimeout(resolve, 150));
+
+  // Every single section in plugin-detail must be translated completely (curated static pack takes priority for header intro)
+  assert.equal(document.getElementById('header-desc').textContent, '在 Google Drive 中检索、上传、下载并分享云端文件。');
+  assert.deepEqual(
+    Array.from(document.querySelectorAll('[data-testid="plugin-suggested-prompt-row"]')).map(el => el.textContent),
+    [
+      '查找上季度的预算并与 Alex 分享',
+      '将本周的设计导出移至 Launch 文件夹中',
+      '下载 PDF 格式的第三季度报告'
+    ]
+  );
+  assert.equal(
+    document.getElementById('overview-p').textContent,
+    translationsMap['Find and organize your Google Drive. Search across your files, tidy up folders, share them with the right people, and download or export them as PDF, CSV, or Markdown.']
+  );
+  assert.equal(document.querySelector('[data-testid="doc-row-title"]').textContent, '/gdrive');
+  assert.equal(document.getElementById('cmd-desc').textContent, '浏览、搜索和管理 Google 云端硬盘文件和文件夹。');
+  assert.equal(document.getElementById('md-p').textContent, '运行 /gdrive search 快速定位文件。');
+  assert.equal(document.getElementById('md-p').querySelector('code').textContent, '/gdrive search');
+  assert.equal(document.querySelector('[data-testid="plugin-detail-footer-version"]').textContent, '0.0.13');
+
+  // Floating bar appears in plugin detail and toggles original/translated losslessly
+  const bar = document.getElementById('agy-companion-translate-bar');
+  assert.ok(bar);
+  assert.equal(bar.style.display, 'flex');
+  controller.setShowOriginalInDetail(true);
+  assert.equal(document.getElementById('overview-p').textContent, 'Find and organize your Google Drive. Search across your files, tidy up folders, share them with the right people, and download or export them as PDF, CSV, or Markdown.');
+  assert.equal(document.querySelectorAll('[data-testid="plugin-suggested-prompt-row"]')[2].textContent, 'Download the Q3 report as a PDF');
+  controller.setShowOriginalInDetail(false);
+  assert.equal(document.querySelectorAll('[data-testid="plugin-suggested-prompt-row"]')[2].textContent, '下载 PDF 格式的第三季度报告');
+
+  // React reuses the overview paragraph for a different plugin -> must re-translate
+  document.getElementById('overview-p').textContent = 'Inspect repository pull requests and review comments.';
+  controller.scanNow();
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(document.getElementById('overview-p').textContent, '检查仓库 Pull Request 及代码评审意见。');
+
+  // Real layout positioning: centered inside detail pane, and hides if chat composer overlaps
+  document.body.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1400, bottom: 900, width: 1400, height: 900 });
+  Object.defineProperty(window, 'innerWidth', { value: 1400, configurable: true });
+  Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
+  const detail = document.querySelector('[data-testid="plugin-detail"]');
+  detail.getBoundingClientRect = () => ({ left: 260, top: 48, right: 1200, bottom: 880, width: 940, height: 832 });
+  controller.scanNow();
+  assert.equal(bar.style.display, 'flex');
+  assert.equal(bar.style.left, '730px');
+
+  const composer = document.createElement('div');
+  composer.setAttribute('data-lexical-editor', 'true');
+  composer.getBoundingClientRect = () => ({ left: 320, top: 760, right: 1120, bottom: 840, width: 800, height: 80 });
+  document.getElementById('app').appendChild(composer);
+  controller.scanNow();
+  assert.equal(bar.style.display, 'none');
+
+  // Unmount plugin-detail (navigate back to chat) -> bar stays hidden
+  document.getElementById('app').innerHTML = '<div data-testid="chat-view"><div data-lexical-editor="true"></div><button>Send</button></div>';
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(bar.style.display, 'none');
+
+  controller.stop();
+});
+
 test('inline token extraction preserves code elements and needsLiveTranslation filters CJK/URLs', () => {
   const dom = new JSDOM('<p id="p">Use <code>--locale zh-CN</code> to switch.</p>');
   const p = dom.window.document.getElementById('p');

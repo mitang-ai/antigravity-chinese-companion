@@ -25,9 +25,9 @@ function buildMainFrameInjectorCode(shellPack) {
 ${SHELL_MARKER_START}
 ;(function(){
   try {
-    const { app, ipcMain, net } = require('electron');
+    const { app, ipcMain, net, BrowserWindow } = require('electron');
     const { registerElectronLiveBridge } = require('./agyCompanionLiveBridge.js');
-    registerElectronLiveBridge(ipcMain, net);
+    registerElectronLiveBridge(ipcMain, net, { BrowserWindow });
     const SWARM_MAP = ${swarmMap};
     const APPS_MAP = ${appsMap};
     if (app && typeof app.on === 'function') {
@@ -81,8 +81,15 @@ ${SHELL_MARKER_START}
       const electron = require('electron');
       if (electron && electron.ipcRenderer) {
         bridge = {
+          getState: () => electron.ipcRenderer.invoke('agy-companion:get-state'),
+          setConfig: (cfg) => electron.ipcRenderer.invoke('agy-companion:set-config', cfg),
           translateBatch: (texts) => electron.ipcRenderer.invoke('agy-companion:translate-batch', { texts }),
-          clearCache: () => electron.ipcRenderer.invoke('agy-companion:clear-cache')
+          clearCache: () => electron.ipcRenderer.invoke('agy-companion:clear-cache'),
+          onConfigChanged: (cb) => {
+            const h = (_e, cfg) => cb(cfg);
+            electron.ipcRenderer.on('agy-companion:config-changed', h);
+            return () => electron.ipcRenderer.removeListener('agy-companion:config-changed', h);
+          }
         };
       }
     } catch (_) {}
