@@ -1,0 +1,51 @@
+{
+  "name": "antigravity-chinese-companion",
+  "version": "1.0.0",
+  "description": "Lightweight localization companion for Google Antigravity's native Simplified Chinese mode: natural translations for slash commands, built-in skills, plugins, desktop menus, and native zh-CN terminology polish.",
+  "main": "src/cli.js",
+  "bin": {
+    "antigravity-chinese-companion": "./src/cli.js",
+    "agy-zh-companion": "./src/cli.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "install-companion": "node src/cli.js install",
+    "restore": "node src/cli.js restore",
+    "status": "node src/cli.js status",
+    "launch": "node src/cli.js launch",
+    "shortcut": "node src/cli.js shortcut",
+    "clear-cache": "node src/cli.js clear-cache",
+    "test": "node --test test/companion.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mitang-ai/antigravity-chinese-companion.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mitang-ai/antigravity-chinese-companion/issues"
+  },
+  "homepage": "https://github.com/mitang-ai/antigravity-chinese-companion#readme",
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "antigravity-chinese",
+    "chinese",
+    "zh-cn",
+    "localization",
+    "i18n",
+    "slash-commands",
+    "plugins",
+    "electron",
+    "companion"
+  ],
+  "author": "mitang-ai",
+  "license": "MIT",
+  "dependencies": {
+    "@electron/asar": "3.2.14"
+  },
+  "devDependencies": {
+    "jsdom": "^22.1.0"
+  }
+}

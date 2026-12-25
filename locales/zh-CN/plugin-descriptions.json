@@ -1,0 +1,107 @@
+{
+  "Search, upload, download, and share files.": {
+    "plugin": "gdrive",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "在 Google Drive 中检索、上传、下载并分享云端文件。"
+  },
+  "Read, write, and format spreadsheets.": {
+    "plugin": "gsheets",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "读取、写入并格式化 Google Sheets 电子表格数据。"
+  },
+  "Read, draft, and edit docs.": {
+    "plugin": "gdocs",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "阅读、起草并在线编辑 Google Docs 文档。"
+  },
+  "Search, read, draft, and send emails in Gmail.": {
+    "plugin": "gmail",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "在 Gmail 中检索、阅读、起草并发送电子邮件。"
+  },
+  "Reliable automation, in-depth debugging, and performance analysis in Chrome using Chrome DevTools and Puppeteer": {
+    "plugin": "chrome-devtools-plugin",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "基于 Chrome DevTools 与 Puppeteer，在 Chrome 中实现高可靠浏览器自动化、深度调试与性能剖析。"
+  },
+  "Core tools and knowledge required to develop for Android.": {
+    "plugin": "android-cli-plugin",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "提供 Android 应用开发所需的核心命令行工具与工程指南。"
+  },
+  "Review pull requests, triage issues, debug GitHub Actions runs, and call the GitHub API from your AI tools. Sets up the official gh CLI for you.": {
+    "plugin": "github",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "直接审查 PR、分类 Issue、调试 GitHub Actions 构建并调用 GitHub API，自动配置官方 gh CLI。"
+  },
+  "Interactive Deep Review manuscript and margin-comments viewer inside Antigravity with PDF bounding-box highlights, citation repair, live chat follow-up, and safe manuscript revisions.": {
+    "plugin": "deep-review",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "内置交互式 Deep Review 稿件与批注审阅器，支持 PDF 选区高亮、引文修复、实时对话跟进与安全修订。"
+  },
+  "Explore designs on a live canvas from a prompt or running app, iterate visually, and build into code.": {
+    "plugin": "stitch",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "根据提示词或运行中的应用在实时画布中构思设计方案，可视化迭代并直接转化为前端代码。"
+  },
+  "Build 3D CAD models, PCBs & physics sims with a live 3D viewer — parametric parts, 2D DXF/DWG, schematics, FEA/CFD/SPICE, 3D printing & renders. Runs free local open-source tools or connects to licensed workstation & cloud CAD/ECAD/CAE/BIM.": {
+    "plugin": "cad",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "内置实时 3D 查看器，支持参数化三维 CAD、PCB 原理图与物理仿真（FEA/CFD/SPICE）、3D 打印与渲染。"
+  },
+  "Search, synthesize, and review scientific literature, clinical trials, and preprints.": {
+    "plugin": "scientific-literature",
+    "marketplace": "antigravity-plugins-official",
+    "translation": "检索、综合梳理并评阅学术文献、临床试验资料与预印本论文。"
+  },
+  "Build, deploy and manage apps on Cloudflare Workers, storage and AI, with platform skills and the Cloudflare API through one MCP server.": {
+    "plugin": "cloudflare",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过统一 MCP 服务器与全套平台技能，在 Cloudflare Workers、存储与 AI 平台上构建、部署并管理应用。"
+  },
+  "Connect Antigravity to your Notion workspace with the Notion MCP server, plus skills for research, documentation, meeting prep, specs, trackers, and project updates.": {
+    "plugin": "notion",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Notion MCP 服务器连接工作区，提供深度调研、文档沉淀、会议筹备、规格落地、进度看板与项目周报技能。"
+  },
+  "Work with local Obsidian vaults using the Obsidian CLI and skills for Markdown, Bases, Canvas, Sync and Publish, web extraction, and templates.": {
+    "plugin": "obsidian",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Obsidian CLI 管理本地知识库，涵盖 Markdown、Bases 数据库、Canvas 画布、同步发布、网页摘录与模板渲染。"
+  },
+  "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.": {
+    "plugin": "canva",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Canva MCP 服务器创建、编辑、审校、调整尺寸并核查 Canva 品牌视觉设计。"
+  },
+  "Turn Figma designs into production code, map components with Code Connect, and create or edit Figma files in Antigravity.": {
+    "plugin": "figma",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "将 Figma 设计稿转化为生产级代码，通过 Code Connect 映射组件并直接创建或编辑 Figma 文件。"
+  },
+  "Build and deploy web apps and AI agents on Vercel with skills for Next.js, AI SDK, and cloud services, plus the official Vercel MCP server.": {
+    "plugin": "vercel-plugin",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过官方 Vercel MCP 与 Next.js / AI SDK 技能，在 Vercel 上构建并部署 Web 应用与 AI 智能体。"
+  },
+  "Official Supabase plugin for Antigravity with Supabase skills and MCP access for project management, database work, auth, storage, and Postgres best practices.": {
+    "plugin": "supabase",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "Supabase 官方插件，提供项目管理、数据库建模、身份鉴权、对象存储与 Postgres 最佳实践 MCP 工具。"
+  },
+  "The product development system for teams and agents.": {
+    "plugin": "linear",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "面向研发团队与 AI 智能体的现代产品研发与需求追踪系统。"
+  },
+  "Up-to-date documentation lookup.": {
+    "plugin": "context7",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "实时检索最新开源库与框架官方文档。"
+  },
+  "Automate workflows across 10,000+ apps.": {
+    "plugin": "zapier",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "打通 10,000+ 第三方应用的自动化工作流引擎。"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "exact": {
+    "Enjoy the reset!": "尽享全新额度！",
+    "Happy holidays.": "节日快乐。",
+    "Enjoy the reset! Happy holidays.": "尽享全新额度，节日快乐！",
+    "Holiday gift": "节日礼遇",
+    "Holiday reset gift": "节日额度重置礼遇",
+    "A holiday reset, on us": "节日额度已为您免费重置",
+    "Hide holiday hat": "隐藏节日帽",
+    "Your Gemini usage limits have been reset!": "您的 Gemini 用量额度已全部重置！",
+    "Default Plugins": "默认插件",
+    "Include Jetski default plugins": "包含系统默认插件",
+    "Include default plugins, such as default skills.": "包含默认插件（含默认内置技能）。",
+    "When enabled, the agent will include default plugins, including default skills.": "开启后，智能体将自动加载默认插件及默认内置技能。",
+    "Verification required": "需要身份验证",
+    "Loading PDF viewer": "正在加载 PDF 查看器",
+    "Unable to load PDF viewer.": "无法加载 PDF 查看器。",
+    "Code search is only available for local workspaces.": "代码搜索仅支持本地工作区。",
+    "Workforce Identity Federation URL": "Workforce 身份联合 URL",
+    "Select ABFS Workspace (Beta)": "选择 ABFS 工作区（测试版）",
+    "Create ABFS Workspace (Beta)": "创建 ABFS 工作区（测试版）",
+    "Gemini platform API": "Gemini 平台 API",
+    "Learn more": "了解更多",
+    "Got it": "知道了",
+    "Retry": "重试"
+  },
+  "patterns": [
+    {
+      "regex": "^Billing is not enabled for your organization\\. Please ask your administrator to review billing in the Gemini Admin Console at (.+)\\.$",
+      "replacement": "您的组织尚未启用计费功能，请联系管理员前往 Gemini 管理控制台（$1）检查结算设置。"
+    },
+    {
+      "regex": "^(\\d+) results?$",
+      "replacement": "共 $1 条结果"
+    }
+  ]
+}

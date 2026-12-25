@@ -1,0 +1,14 @@
+{
+  "locale": "zh-CN",
+  "displayName": "简体中文 (Simplified Chinese)",
+  "matchPrefixes": ["zh-cn", "zh-hans", "zh"],
+  "targetLiveLang": "zh-CN",
+  "files": {
+    "slashCommands": "slash-commands.json",
+    "builtinSkills": "builtin-skills.json",
+    "nativeGaps": "native-gaps.json",
+    "nativePolish": "native-polish.json",
+    "nativeShell": "native-shell.json",
+    "pluginDescriptions": "plugin-descriptions.json"
+  }
+}

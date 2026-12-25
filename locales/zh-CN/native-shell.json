@@ -1,0 +1,50 @@
+{
+  "menus": {
+    "Zoom In": "放大",
+    "Zoom Out": "缩小",
+    "Actual Size": "实际大小",
+    "New Window": "新建窗口",
+    "Docs": "官方文档",
+    "Connect to WSL": "连接到 WSL",
+    "Reopen Locally": "在本地重新打开",
+    "Check for Updates...": "检查更新…",
+    "Quit Antigravity": "退出 Antigravity",
+    "Show Antigravity": "显示 Antigravity",
+    "Hide Antigravity": "隐藏 Antigravity",
+    "Cut": "剪切",
+    "Copy": "复制",
+    "Paste": "粘贴",
+    "Select All": "全选",
+    "Undo": "撤销",
+    "Redo": "重做",
+    "Rename": "重命名",
+    "Pin": "置顶",
+    "Unpin": "取消置顶",
+    "Archive": "归档",
+    "Delete": "删除",
+    "Duplicate": "创建副本",
+    "Mark Unread": "标为未读",
+    "Mark Read": "标为已读",
+    "Copy Path": "复制路径",
+    "Copy Relative Path": "复制相对路径",
+    "Copy Link": "复制链接"
+  },
+  "swarmFrame": {
+    "Overview": "总览",
+    "Timeline": "时间线",
+    "Message Board": "共享消息板",
+    "Workers": "执行节点",
+    "Coordinator": "协调者",
+    "Waiting": "等待中",
+    "Working": "执行中",
+    "Stopped": "已停止",
+    "Done": "已完成"
+  },
+  "appsFrame": {
+    "Apps": "应用",
+    "Overview": "概览",
+    "Deployments": "部署记录",
+    "Logs": "运行日志",
+    "Refresh": "刷新"
+  }
+}
