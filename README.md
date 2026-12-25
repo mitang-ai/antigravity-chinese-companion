@@ -10,7 +10,7 @@
 
 <p>
   <a href="https://github.com/mitang-ai/antigravity-chinese-companion/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mitang-ai/antigravity-chinese-companion/ci.yml?branch=main&amp;label=CI&amp;logo=github" alt="CI 状态"></a>
-  <img src="https://img.shields.io/badge/Version-v1.0.0-2563eb" alt="当前版本 v1.0.0">
+  <img src="https://img.shields.io/badge/Version-v1.2.0-2563eb" alt="当前版本 v1.2.0">
   <img src="https://img.shields.io/badge/Target-Antigravity_2.43.1%2B-10b981" alt="适配 Antigravity 2.43.1+">
   <img src="https://img.shields.io/badge/Locale-zh--CN_(Extensible)-7c3aed" alt="内置简体中文并支持多语种扩展">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-0d9488?logo=node.js&amp;logoColor=white" alt="Node.js 18+">
@@ -142,7 +142,7 @@ antigravity-chinese-companion/
 ## 安全与隐私边界
 
 1. **内容零误伤红线**：用户对话消息（`user-input-step` / `user-message-content`）、智能体 Markdown 回复正文（`planner-response-text` / `data-markdown-root`）、Monaco 代码编辑器、终端输出（`.xterm`）、可编辑输入框、CSV 数据表格与工作区路径均处于严格保护边界内，绝不翻译、绝不篡改、绝不外发。
-2. **实时翻译最小作用域**：受控实时翻译仅作用于插件市场卡片、插件详情页（自动以 `⟦0⟧` 剥离保护 `<code>`/`<kbd>`）及 `/` 菜单中未预置的技能描述，译文缓存仅保存在本机 `~/.gemini/antigravity/companion-live-cache.json`。
+2. **实时翻译与自适应预热最小作用域**：受控实时翻译仅作用于插件市场卡片、插件详情页全页签（概览/技能/命令/UI 插件/MCP/钩子与弹窗，自动以 `⟦0⟧` 保护 `<code>`/`<kbd>`）以及 `/` 菜单中的技能与 MCP 描述；客户端启动后会在后台静默读取本机 `SKILL.md` / `commands/*.md` / `plugin.json` 的公开 `description` 元数据完成预热并水合至内存（亦支持 `node src/cli.js prewarm` 手动预热），译文缓存仅保存在本机 `~/.gemini/antigravity/companion-live-cache.json`。
 3. **无损可逆备份**：每次首次注入均将官方纯净 `app.asar` 备份为 `app.asar.companion-orig.bak` 并记录 SHA-256 指纹；重复安装严格幂等，随时可通过 `node src/cli.js restore` 逐字节恢复官方原版。
 4. **合规提示**：修改本地应用资源包可能受软件使用条款约束，请在了解风险的前提下仅用于个人本地界面体验优化。本项目与 Google LLC 无隶属关系。
 

@@ -17,7 +17,11 @@ const {
   applyInlineTemplate,
   needsLiveTranslation
 } = require('../src/companion-runtime');
-const { createLiveBridgeService } = require('../src/live-bridge-main');
+const {
+  createLiveBridgeService,
+  discoverLocalExtensionDescriptions,
+  extractFrontmatterDescription
+} = require('../src/live-bridge-main');
 const { patchMenuFileContent, stripCompanionBlock, SHELL_MARKER_START } = require('../src/shell-patch');
 const { installCompanion, restoreCompanion, getStatus, isAsarPatched } = require('../src/cli');
 
@@ -337,6 +341,121 @@ test('live bridge service caches translations atomically and serves hits offline
     const svcOffline = createLiveBridgeService({ cachePath, fetchFn: null });
     const r2 = await svcOffline.translateBatch(['Auto-generate document summaries']);
     assert.equal(r2.translations['Auto-generate document summaries'], '自动生成文档摘要');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('adaptive slash engine auto-discovers user skills/commands/plugins, prewarms cache, hydrates 0ms hits, and preserves highlight spans', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-adaptive-slash-'));
+  const cachePath = path.join(tmpDir, 'cache.json');
+  const configPath = path.join(tmpDir, 'config.json');
+  const skillsRoot = path.join(tmpDir, 'user-skills');
+  const pluginsRoot = path.join(tmpDir, 'user-plugins');
+
+  try {
+    fs.mkdirSync(path.join(skillsRoot, 'my-k8s-helper'), { recursive: true });
+    fs.writeFileSync(path.join(skillsRoot, 'my-k8s-helper', 'SKILL.md'), [
+      '---',
+      'name: my-k8s-helper',
+      'description: >',
+      '  Inspect Kubernetes pods and deploy manifests with `kubectl`.',
+      '---',
+      '# Body ignored'
+    ].join('\n'), 'utf8');
+
+    fs.mkdirSync(path.join(pluginsRoot, 'acme-db', 'commands'), { recursive: true });
+    fs.writeFileSync(path.join(pluginsRoot, 'acme-db', 'commands', 'migrate.md'), [
+      '---',
+      'description: "Run database schema migrations safely across staging and production."',
+      '---'
+    ].join('\n'), 'utf8');
+    fs.mkdirSync(path.join(pluginsRoot, 'acme-db', '.claude-plugin'), { recursive: true });
+    fs.writeFileSync(path.join(pluginsRoot, 'acme-db', '.claude-plugin', 'plugin.json'), JSON.stringify({
+      name: 'acme-db',
+      description: 'Query and inspect PostgreSQL databases directly from Antigravity.'
+    }), 'utf8');
+
+    // 1. YAML frontmatter extraction & local metadata discovery
+    assert.equal(
+      extractFrontmatterDescription('---\ndescription: "Quick single line."\n---\nbody'),
+      'Quick single line.'
+    );
+    const discovered = discoverLocalExtensionDescriptions({ scanRoots: [skillsRoot, pluginsRoot] });
+    assert.equal(discovered.length, 3);
+
+    // 2. Background prewarm translates user's own skills/commands/plugins and persists backtick-stripped aliases
+    const svc = createLiveBridgeService({
+      cachePath,
+      configPath,
+      targetLang: 'zh-CN',
+      async fetchFn(url) {
+        const u = new URL(url);
+        const qs = u.searchParams.getAll('q');
+        return { ok: true, async json() { return qs.map(q => '自动译：' + q); } };
+      }
+    });
+    const pushedBatches = [];
+    const prewarmRes = await svc.prewarmLocalExtensions({
+      scanRoots: [skillsRoot, pluginsRoot],
+      chunkDelayMs: 0,
+      onBatchTranslated: entries => pushedBatches.push(entries)
+    });
+    assert.equal(prewarmRes.discovered, 3);
+    assert.equal(prewarmRes.translated, 3);
+    assert.ok(pushedBatches.length >= 1);
+
+    const state = svc.getState();
+    assert.ok(state.preloadedEntries['Inspect Kubernetes pods and deploy manifests with `kubectl`.']);
+    assert.ok(state.preloadedEntries['Inspect Kubernetes pods and deploy manifests with kubectl.']);
+
+    // 3. Renderer hydrates preloadedEntries -> 0ms synchronous hit (zero translateBatch calls for prewarmed skills!)
+    //    AND unseen dynamic MCP prompt translates on-demand while preserving search-highlight <span> nodes!
+    const pack = loadLocalePack('zh-CN');
+    const dom = new JSDOM(`<!doctype html><html><body>
+      <div data-mention-menu role="listbox">
+        <div role="option">
+          <span data-testid="menu-option-label">/my-k8s-helper</span>
+          <span id="prewarmed-skill" data-testid="menu-option-description" dir="auto"><span>Inspect </span><span class="font-semibold">Kubernetes</span><span> pods and deploy manifests with kubectl.</span></span>
+        </div>
+        <div role="option">
+          <span data-testid="menu-option-label">/mcp-live-query</span>
+          <span id="dynamic-mcp" data-testid="menu-option-description" dir="auto"><span>Execute </span><span class="font-semibold">GraphQL</span><span> introspection against live API.</span></span>
+        </div>
+        <div role="option">
+          <span data-testid="menu-option-label">src/index.ts</span>
+          <span id="rtl-file" data-testid="menu-option-description" dir="rtl">src/server/index.ts</span>
+        </div>
+      </div>
+    </body></html>`);
+
+    const batchCalls = [];
+    const bridge = {
+      async getState() { return state; },
+      async translateBatch(texts) {
+        batchCalls.push(...texts);
+        return {
+          translations: {
+            'Execute GraphQL introspection against live API.': '针对线上 API 执行 GraphQL 结构自省。'
+          }
+        };
+      }
+    };
+
+    const controller = startCompanionRuntime({ window: dom.window, document: dom.window.document, pack, bridge });
+    await new Promise(resolve => setTimeout(resolve, 120));
+
+    const prewarmedEl = dom.window.document.getElementById('prewarmed-skill');
+    assert.equal(prewarmedEl.textContent, '自动译：Inspect Kubernetes pods and deploy manifests with `kubectl`.');
+    assert.equal(prewarmedEl.querySelectorAll('span').length, 3, 'React search-highlight spans MUST be preserved');
+    assert.ok(!batchCalls.some(t => t.includes('Kubernetes')), 'Prewarmed user skill MUST hit hydrated memory cache with 0 network calls');
+
+    const dynamicMcpEl = dom.window.document.getElementById('dynamic-mcp');
+    assert.equal(dynamicMcpEl.textContent, '针对线上 API 执行 GraphQL 结构自省。');
+    assert.equal(dynamicMcpEl.querySelectorAll('span').length, 3, 'Dynamic MCP prompt MUST preserve highlight spans');
+
+    assert.equal(dom.window.document.getElementById('rtl-file').textContent, 'src/server/index.ts');
+    controller.stop();
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

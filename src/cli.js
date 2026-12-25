@@ -318,6 +318,7 @@ Usage:
   node src/cli.js status  [--path <dir|app.asar>]
   node src/cli.js launch  [--locale zh-CN]
   node src/cli.js shortcut
+  node src/cli.js prewarm [--locale zh-CN]
   node src/cli.js clear-cache
   node src/cli.js help`);
 }
@@ -350,6 +351,14 @@ if (require.main === module) {
         case 'shortcut': {
           const res = createWindowsShortcut();
           console.log(`Created desktop shortcut: ${res.lnkPath}`);
+          break;
+        }
+        case 'prewarm': {
+          const localePack = loadLocalePack(locale);
+          const svc = createLiveBridgeService({ targetLang: localePack.targetLiveLang });
+          const seeded = svc.seedEntries(buildPrewarmLiveCache(localePack));
+          const res = await svc.prewarmLocalExtensions();
+          console.log(`Prewarm complete (${locale}): seeded=${seeded}, discovered=${res.discovered}, newlyTranslated=${res.translated}, totalCache=${svc.size()}`);
           break;
         }
         case 'clear-cache': {

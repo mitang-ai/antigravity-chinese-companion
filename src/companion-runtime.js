@@ -265,6 +265,7 @@
     let toolbarEl = null;
     let activeDetailEl = null;
     let cachedIsDark = null;
+    let cacheHydrated = !(bridge && typeof bridge.getState === 'function');
 
     function isProtectedNode(el) {
       if (!el || el.nodeType !== 1) return true;
@@ -673,23 +674,72 @@
       }, typeof delayMs === 'number' ? delayMs : 40);
     }
 
-    function queueLiveTranslation(template, applyFn) {
-      if (!bridge || typeof bridge.translateBatch !== 'function') return;
-      if (liveCache.has(template)) {
-        const cached = liveCache.get(template);
-        if (cached) {
-          try { applyFn(cached); } catch (_) {}
+    function hydrateLiveCache(entries) {
+      if (!entries || typeof entries !== 'object') return 0;
+      let added = 0;
+      for (const [k, v] of Object.entries(entries)) {
+        if (!k || typeof v !== 'string' || !v) continue;
+        liveCache.set(k, v);
+        translatedValues.add(normalizeSpace(v));
+        if (k.includes('`')) {
+          const stripped = normalizeSpace(k.replace(/`/g, ''));
+          if (stripped && !liveCache.has(stripped)) liveCache.set(stripped, v);
         }
+        added++;
+      }
+      return added;
+    }
+
+    function lookupLiveCache(source) {
+      if (!source) return null;
+      const hit = liveCache.get(source);
+      if (hit) return hit;
+      if (source.includes('`')) {
+        const stripped = normalizeSpace(source.replace(/`/g, ''));
+        if (stripped) {
+          const alias = liveCache.get(stripped);
+          if (alias) return alias;
+        }
+      }
+      return null;
+    }
+
+    function queueLiveTranslation(template, applyFn, fastDelayMs) {
+      if (!bridge || typeof bridge.translateBatch !== 'function') return;
+      const cached = lookupLiveCache(template);
+      if (cached) {
+        try { applyFn(cached); } catch (_) {}
         return;
       }
+      if (!cacheHydrated) return;
       if (!pendingLive.has(template)) pendingLive.set(template, new Set());
       pendingLive.get(template).add(applyFn);
-      if (flushTimer) return;
+      const delay = typeof fastDelayMs === 'number' ? fastDelayMs : 60;
+      if (flushTimer) {
+        if (delay < 60) {
+          win.clearTimeout(flushTimer);
+          flushTimer = null;
+        } else {
+          return;
+        }
+      }
       flushTimer = win.setTimeout(async () => {
         flushTimer = null;
-        const batch = Array.from(pendingLive.entries());
+        const rawBatch = Array.from(pendingLive.entries());
         pendingLive.clear();
-        if (!batch.length || !state.enabled) return;
+        if (!rawBatch.length || !state.enabled) return;
+        const batch = [];
+        for (const [tpl, listeners] of rawBatch) {
+          const hit = lookupLiveCache(tpl);
+          if (hit) {
+            disconnect();
+            try { listeners.forEach(fn => { try { fn(hit); } catch (_) {} }); }
+            finally { reconnect(); }
+          } else {
+            batch.push([tpl, listeners]);
+          }
+        }
+        if (!batch.length) return;
         const keys = batch.map(b => b[0]);
         state.pendingCount += keys.length;
         updateToolbar();
@@ -704,6 +754,10 @@
               if (zh && zh !== tpl) {
                 liveCache.set(tpl, zh);
                 translatedValues.add(normalizeSpace(zh));
+                if (tpl.includes('`')) {
+                  const stripped = normalizeSpace(tpl.replace(/`/g, ''));
+                  if (stripped && !liveCache.has(stripped)) liveCache.set(stripped, zh);
+                }
                 listeners.forEach(fn => {
                   try { fn(zh); } catch (_) {}
                 });
@@ -717,7 +771,7 @@
           state.pendingCount = Math.max(0, state.pendingCount - keys.length);
           updateToolbar();
         }
-      }, 60);
+      }, delay);
     }
 
     function handleDetailLeaf(el) {
@@ -787,22 +841,34 @@
 
       if (curated) {
         translatedValues.add(normalizeSpace(curated));
-        if (descEl.childNodes.length === 1 && descEl.firstChild.nodeType === 3) {
-          applyTextPreservingWhitespace(descEl.firstChild, curated);
-        } else if (descEl.textContent !== curated) {
-          descEl.textContent = curated;
-        }
+        // Always mutate leaf text nodes in-place to preserve React search-highlight <span> children
+        applyTextLeavesTranslation(descEl, raw, curated);
         return;
       }
 
-      // 2. Fallback to live translation for third-party plugin skills in / menu
+      // 2. 0ms synchronous hit from hydrated local skill/plugin/MCP cache
+      const hydrated = lookupLiveCache(raw);
+      if (hydrated) {
+        translatedValues.add(normalizeSpace(hydrated));
+        applyTextLeavesTranslation(descEl, raw, hydrated);
+        return;
+      }
+
+      // 3. Fast-path live fallback for unseen dynamic MCP prompts & workspace-local skills
       if (state.enabled && needsLiveTranslation(raw)) {
         queueLiveTranslation(raw, zh => {
-          if (normalizeSpace(descEl.textContent || '') === raw) {
-            descEl.textContent = zh;
+          if (descEl.isConnected && normalizeSpace(descEl.textContent || '') === raw) {
+            applyTextLeavesTranslation(descEl, raw, zh);
           }
-        });
+        }, 30);
       }
+    }
+
+    function scanSlashMenuOnly() {
+      const menu = doc.querySelector('[data-mention-menu]');
+      if (!menu) return;
+      const nodes = menu.querySelectorAll('[data-testid="menu-option-description"]:not([dir="rtl"]), [data-testid="hover-card-description"]');
+      for (let i = 0; i < nodes.length; i++) processSlashDescription(nodes[i]);
     }
 
     function processPluginCardDescription(el) {
@@ -899,10 +965,10 @@
     function scanElement(rootEl) {
       if (!rootEl || rootEl.nodeType !== 1) return;
 
-      // A. Slash command menu descriptions & hover cards
-      const slashNodes = rootEl.matches && rootEl.matches('[data-testid="menu-option-description"], [data-testid="hover-card-description"]')
+      // A. Slash command menu descriptions & hover cards (skipping dir="rtl" file paths)
+      const slashNodes = rootEl.matches && rootEl.matches('[data-testid="menu-option-description"]:not([dir="rtl"]), [data-testid="hover-card-description"]')
         ? [rootEl]
-        : (rootEl.querySelectorAll ? rootEl.querySelectorAll('[data-mention-menu] [data-testid="menu-option-description"], [data-mention-menu] [data-testid="hover-card-description"]') : []);
+        : (rootEl.querySelectorAll ? rootEl.querySelectorAll('[data-mention-menu] [data-testid="menu-option-description"]:not([dir="rtl"]), [data-mention-menu] [data-testid="hover-card-description"]') : []);
       for (let i = 0; i < slashNodes.length; i++) processSlashDescription(slashNodes[i]);
 
       // B. Plugin marketplace & installed plugin card descriptions
@@ -980,11 +1046,26 @@
           hideToolbar();
         }
         let hasRelevant = false;
+        let hasFreshSlashMenu = false;
         for (let i = 0; i < mutations.length; i++) {
-          const t = mutations[i].target;
+          const mut = mutations[i];
+          const t = mut.target;
           if (toolbarEl && (t === toolbarEl || (toolbarEl.contains && toolbarEl.contains(t)))) continue;
+          if (mut.addedNodes && mut.addedNodes.length) {
+            for (let j = 0; j < mut.addedNodes.length; j++) {
+              const n = mut.addedNodes[j];
+              if (n && n.nodeType === 1 && ((n.matches && n.matches('[data-mention-menu]')) || (n.querySelector && n.querySelector('[data-mention-menu]')))) {
+                hasFreshSlashMenu = true;
+              }
+            }
+          }
           hasRelevant = true;
-          break;
+          if (hasFreshSlashMenu) break;
+        }
+        if (hasFreshSlashMenu) {
+          disconnect();
+          try { scanSlashMenuOnly(); }
+          finally { reconnect(); }
         }
         if (hasRelevant) scheduleScan();
       });
@@ -1027,8 +1108,15 @@
         if (res && res.stats && typeof res.stats.cacheCount === 'number') {
           state.cacheCount = res.stats.cacheCount;
         }
+        if (res && res.preloadedEntries) {
+          hydrateLiveCache(res.preloadedEntries);
+        }
+        cacheHydrated = true;
         runScanNow();
-      }).catch(() => {});
+      }).catch(() => {
+        cacheHydrated = true;
+        runScanNow();
+      });
     }
 
     if (bridge && typeof bridge.onConfigChanged === 'function') {
@@ -1037,6 +1125,18 @@
           state.enabled = cfg.enabled;
           if (state.enabled) state.showOriginalInDetail = false;
           runScanNow();
+        }
+      });
+    }
+
+    if (bridge && typeof bridge.onCacheUpdated === 'function') {
+      bridge.onCacheUpdated(payload => {
+        if (!payload || !payload.entries) return;
+        if (typeof payload.cacheCount === 'number') state.cacheCount = payload.cacheCount;
+        if (hydrateLiveCache(payload.entries) > 0 && doc.querySelector('[data-mention-menu]')) {
+          disconnect();
+          try { scanSlashMenuOnly(); }
+          finally { reconnect(); }
         }
       });
     }

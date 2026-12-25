@@ -10,7 +10,7 @@
 
 <p>
   <a href="https://github.com/mitang-ai/antigravity-chinese-companion/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mitang-ai/antigravity-chinese-companion/ci.yml?branch=main&amp;label=CI&amp;logo=github" alt="CI Status"></a>
-  <img src="https://img.shields.io/badge/Version-v1.0.0-2563eb" alt="Version v1.0.0">
+  <img src="https://img.shields.io/badge/Version-v1.2.0-2563eb" alt="Version v1.2.0">
   <img src="https://img.shields.io/badge/Target-Antigravity_2.43.1%2B-10b981" alt="Targets Antigravity 2.43.1+">
   <img src="https://img.shields.io/badge/Locale-zh--CN_(Extensible)-7c3aed" alt="Simplified Chinese with Extensible Locale API">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-0d9488?logo=node.js&amp;logoColor=white" alt="Node.js 18+">
@@ -140,7 +140,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on refining translations o
 ## Privacy & Safety Guardrails
 
 1. **Strict Content Isolation**: User chat messages, Markdown prose (`data-markdown-root`), Monaco code editors, terminals (`.xterm`), editable inputs, CSV data cells, and workspace file paths are never translated, modified, or transmitted.
-2. **Scoped Live Translation**: Only plugin cards, plugin detail pages (with `⟦0⟧` inline code protection), and unlisted `/` skill descriptions may query the translation bridge. Results are cached locally at `~/.gemini/antigravity/companion-live-cache.json`.
+2. **Scoped Live Translation & Adaptive Prewarming**: Only plugin cards, all plugin detail tabs & modals (with `⟦0⟧` inline code protection), and `/` slash skill/MCP descriptions may query the translation bridge. At idle startup, the main process reads only public `description` metadata from locally installed `SKILL.md` / `commands/*.md` / `plugin.json` files to prewarm and hydrate the local cache (or on demand via `node src/cli.js prewarm`) at `~/.gemini/antigravity/companion-live-cache.json`.
 3. **Byte-Exact Backup & Restore**: Original `app.asar` is saved as `app.asar.companion-orig.bak` with SHA-256 verification. Re-running `install` is idempotent, and `restore` returns the client to its exact original bytes.
 4. **Notice**: Patching local application archives may be subject to upstream terms of service. Use at your own discretion for local localization enhancement. Not affiliated with Google LLC.
 

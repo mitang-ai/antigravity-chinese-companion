@@ -89,7 +89,13 @@ ${SHELL_MARKER_START}
             const h = (_e, cfg) => cb(cfg);
             electron.ipcRenderer.on('agy-companion:config-changed', h);
             return () => electron.ipcRenderer.removeListener('agy-companion:config-changed', h);
-          }
+          },
+          onCacheUpdated: (cb) => {
+            const h = (_e, payload) => cb(payload);
+            electron.ipcRenderer.on('agy-companion:cache-updated', h);
+            return () => electron.ipcRenderer.removeListener('agy-companion:cache-updated', h);
+          },
+          prewarmLocal: () => electron.ipcRenderer.invoke('agy-companion:prewarm-local')
         };
       }
     } catch (_) {}
