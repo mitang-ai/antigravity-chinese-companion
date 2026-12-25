@@ -41,8 +41,9 @@
   const INLINE_TOKEN_TAGS = { CODE: 1, KBD: 1, SAMP: 1, VAR: 1, IMG: 1, SVG: 1 };
   const DETAIL_BLOCK_SELECTOR = 'h1, h2, h3, h4, h5, h6, p, li, td, th, blockquote, summary';
   const DETAIL_NESTED_BLOCK_SELECTOR = 'p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, table';
-  const DETAIL_EXCLUDED_SELECTOR = 'pre, code, kbd, samp, [data-ag-localization-skip], [data-companion-skip], [data-testid="plugin-detail-footer-author"], [data-testid="plugin-detail-footer-version"], [data-testid="third-party-tools-disclaimer"]';
-  const DETAIL_ROW_DESC_SELECTOR = '[data-testid="doc-row-title"] ~ span.text-muted-foreground, [data-testid="doc-row-title"] ~ div.text-muted-foreground, [data-testid="doc-row-title"] ~ p.text-muted-foreground';
+  const DETAIL_EXCLUDED_SELECTOR = 'pre, code, kbd, samp, svg, [data-ag-localization-skip], [data-companion-skip], [data-testid="plugin-detail-footer-author"], [data-testid="plugin-detail-footer-version"], [data-testid="third-party-tools-disclaimer"], footer';
+  const DETAIL_ROW_DESC_SELECTOR = '[data-testid="doc-row-title"] ~ span, [data-testid="doc-row-title"] ~ div, [data-testid="doc-row-title"] ~ p';
+  const DETAIL_GENERIC_DESC_SELECTOR = 'span.text-muted-foreground, div.text-muted-foreground, p.text-muted-foreground, dd.text-muted-foreground, [class*="text-muted"], [class*="line-clamp-"], span.truncate, div.truncate';
 
   function normalizeSpace(text) {
     return typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
@@ -104,6 +105,32 @@
     if (cjk >= 4 && cjk >= latin) return false;
     if (/^(https?:\/\/|\/|~\/|[a-zA-Z]:\\)\S+$/.test(norm)) return false;
     return true;
+  }
+
+  function isGenericDescriptionPhrase(text, strictSentence) {
+    const norm = normalizeSpace(text);
+    if (!needsLiveTranslation(norm)) return false;
+    if (/^(\/|@)?[a-z0-9._/-]+$/i.test(norm)) return false;
+    if (/^v?\d+(\.\d+)+([\w.-]*)?$/i.test(norm)) return false;
+    const words = norm.split(/\s+/).filter(Boolean);
+    if (strictSentence) {
+      if (words.length >= 4) return true;
+      if (words.length >= 3 && /[.,:;()—–`?!]/.test(norm)) return true;
+      return false;
+    }
+    if (words.length < 2) return false;
+    return (norm.match(/[a-zA-Z]/g) || []).length >= 8;
+  }
+
+  function isLeafDescriptionElement(el) {
+    if (!el || !el.querySelector) return false;
+    return !el.querySelector('p, div, ul, ol, li, table, section, article, pre, h1, h2, h3, h4, h5, h6, [data-testid="doc-row-title"]');
+  }
+
+  function looksLikeRowTitle(el) {
+    if (!el) return false;
+    const cls = typeof el.className === 'string' ? el.className : '';
+    return /\b(font-medium|font-semibold|font-bold|text-foreground)\b/.test(cls) && !/\btext-muted-foreground\b/.test(cls);
   }
 
   function createCompanionEngine(pack) {
@@ -334,10 +361,9 @@
         const minX = Math.min(winW - 24, Math.max(24, Math.round(rect.left + 80)));
         const maxX = Math.max(minX, Math.min(winW - 24, Math.round(rect.right - 80)));
         centerX = Math.max(minX, Math.min(maxX, centerX));
-        const bottomOffset = Math.max(18, Math.min(winH - 56, Math.round(winH - rect.bottom + 18)));
         bar.style.left = centerX + 'px';
         bar.style.right = 'auto';
-        bar.style.bottom = bottomOffset + 'px';
+        bar.style.bottom = '18px';
         bar.style.transform = 'translateX(-50%)';
       } catch (_) {}
     }
@@ -490,7 +516,7 @@
       for (let i = 0; i < blocks.length; i++) {
         if (blockSnapshots.has(blocks[i])) counted.add(blocks[i]);
       }
-      const leaves = detail.querySelectorAll('p.leading-relaxed, [data-testid="plugin-suggested-prompt-row"], ' + DETAIL_ROW_DESC_SELECTOR);
+      const leaves = detail.querySelectorAll('p.leading-relaxed, [data-testid="plugin-suggested-prompt-row"], ' + DETAIL_ROW_DESC_SELECTOR + ', ' + DETAIL_GENERIC_DESC_SELECTOR);
       for (let j = 0; j < leaves.length; j++) {
         if (counted.has(leaves[j])) continue;
         const nodes = collectLeafTextNodes(leaves[j]);
@@ -825,6 +851,7 @@
       // 3. Commands / Skills / Agents / Rules row descriptions (keeps doc-row-title untouched)
       const rowDescs = detailRoot.querySelectorAll(DETAIL_ROW_DESC_SELECTOR);
       for (let i = 0; i < rowDescs.length; i++) {
+        if (handled.has(rowDescs[i]) || (rowDescs[i].closest && rowDescs[i].closest(DETAIL_EXCLUDED_SELECTOR)) || !isLeafDescriptionElement(rowDescs[i])) continue;
         handled.add(rowDescs[i]);
         handleDetailLeaf(rowDescs[i]);
       }
@@ -839,12 +866,29 @@
         }
       }
 
-      // 5. Fallback non-markdown overview / skills prose paragraphs
+      // 5. Generic muted/truncated row descriptions (UI Plugins, MCP Servers, Hooks, Connectors, Modals)
+      const genericDescs = detailRoot.querySelectorAll(DETAIL_GENERIC_DESC_SELECTOR);
+      for (let g = 0; g < genericDescs.length; g++) {
+        const gEl = genericDescs[g];
+        if (handled.has(gEl) || (gEl.closest && gEl.closest(DETAIL_EXCLUDED_SELECTOR))) continue;
+        if (gEl.closest && gEl.closest('[data-markdown-root], [role="tab"], [role="tablist"], nav, [data-testid="doc-row-title"], [data-testid="plugin-suggested-prompt-row"]')) {
+          continue;
+        }
+        if (!isLeafDescriptionElement(gEl)) continue;
+        const isMuted = typeof gEl.className === 'string' && gEl.className.includes('text-muted');
+        if (!isMuted && looksLikeRowTitle(gEl)) continue;
+        const gSource = getSourceForLeafElement(gEl);
+        if (!isGenericDescriptionPhrase(gSource, !isMuted)) continue;
+        handled.add(gEl);
+        handleDetailLeaf(gEl);
+      }
+
+      // 6. Fallback non-markdown overview / skills prose paragraphs
       const extraBlocks = detailRoot.querySelectorAll('p, li, blockquote, summary');
       for (let e = 0; e < extraBlocks.length; e++) {
         const eb = extraBlocks[e];
-        if (handled.has(eb)) continue;
-        if (eb.closest && eb.closest('[data-markdown-root], button, [role="tab"], nav, footer, [data-testid="plugin-suggested-prompt-row"], [data-testid="doc-row-title"]')) {
+        if (handled.has(eb) || (eb.closest && eb.closest(DETAIL_EXCLUDED_SELECTOR))) continue;
+        if (eb.closest && eb.closest('[data-markdown-root], [role="tab"], [role="tablist"], nav, [data-testid="plugin-suggested-prompt-row"], [data-testid="doc-row-title"]')) {
           continue;
         }
         handled.add(eb);
@@ -863,15 +907,26 @@
 
       // B. Plugin marketplace & installed plugin card descriptions
       const cardDescs = rootEl.querySelectorAll
-        ? rootEl.querySelectorAll('[data-testid="customization-card"] div.text-sm.text-muted-foreground.truncate, [data-testid="workspace-customizations-view"] div.text-sm.text-muted-foreground.line-clamp-2, [data-testid="featured-carousel"] p.text-muted-foreground.line-clamp-3')
+        ? rootEl.querySelectorAll('[data-testid="customization-card"] .text-muted-foreground, [data-testid="workspace-customizations-view"] .text-muted-foreground.line-clamp-2, [data-testid="workspace-customizations-view"] .text-muted-foreground.truncate, [data-testid="featured-carousel"] .text-muted-foreground')
         : [];
-      for (let i = 0; i < cardDescs.length; i++) processPluginCardDescription(cardDescs[i]);
+      for (let i = 0; i < cardDescs.length; i++) {
+        if (!isLeafDescriptionElement(cardDescs[i])) continue;
+        if (!isGenericDescriptionPhrase(cardDescs[i].textContent || '', false)) continue;
+        processPluginCardDescription(cardDescs[i]);
+      }
 
-      // C. Plugin detail & doc-row modal live translation
-      const details = rootEl.matches && rootEl.matches('[data-testid="plugin-detail"], [data-testid="doc-row-modal"]')
+      // C. Plugin detail & plugin sub-item modals (Skills, UI Plugins, MCP, Hooks, Commands)
+      const hasVisibleDetail = !!findVisiblePluginDetail();
+      const details = rootEl.matches && rootEl.matches('[data-testid="plugin-detail"], [data-testid="doc-row-modal"], [role="dialog"]')
         ? [rootEl]
-        : (rootEl.querySelectorAll ? rootEl.querySelectorAll('[data-testid="plugin-detail"], [data-testid="doc-row-modal"]') : []);
-      for (let i = 0; i < details.length; i++) processPluginDetail(details[i]);
+        : (rootEl.querySelectorAll ? rootEl.querySelectorAll('[data-testid="plugin-detail"], [data-testid="doc-row-modal"], [role="dialog"]') : []);
+      for (let i = 0; i < details.length; i++) {
+        const dEl = details[i];
+        if (dEl.getAttribute('role') === 'dialog' && !dEl.querySelector('[data-testid="doc-row-modal"]') && !hasVisibleDetail) {
+          continue;
+        }
+        processPluginDetail(dEl);
+      }
 
       // D. Native zh-CN gap fill & terminology polish on non-protected UI leaves
       const walker = doc.createTreeWalker(rootEl, win.NodeFilter.SHOW_TEXT);
@@ -939,8 +994,14 @@
       if (toolbarEl && toolbarEl.style.display !== 'none') scheduleToolbarSync(40);
     };
     const onDocClick = ev => {
+      const t = ev && ev.target;
+      if (toolbarEl && t && (t === toolbarEl || (toolbarEl.contains && toolbarEl.contains(t)))) return;
+      if (t && t.closest && t.closest('[data-testid="plugin-detail"], [data-testid="workspace-customizations-view"], [role="dialog"]')) {
+        scheduleScan();
+        win.setTimeout(() => runScanNow(), 220);
+        return;
+      }
       if (!toolbarEl || toolbarEl.style.display === 'none') return;
-      if (ev && ev.target && (ev.target === toolbarEl || (toolbarEl.contains && toolbarEl.contains(ev.target)))) return;
       scheduleToolbarSync(50);
     };
     const onDocKeydown = ev => {

@@ -175,10 +175,26 @@ test('plugin detail translates all sections completely, recovers on React reuse,
             <span id="cmd-desc" class="text-muted-foreground">Browse, search, and manage Google Drive files and folders.</span>
           </div>
         </div>
+        <div id="ui-plugins-tab">
+          <button type="button" class="flex items-center gap-2">
+            <span id="ui-plugin-title-1" class="font-medium truncate">Android Compose Preview</span>
+            <span id="ui-plugin-desc-1" class="text-muted-foreground truncate">Renders Jetpack Compose previews with \`android preview\` and shows them in a pane.</span>
+          </button>
+          <button type="button" class="flex items-center gap-2">
+            <span id="ui-plugin-title-2" class="font-medium truncate">Android Device Hub</span>
+            <span id="ui-plugin-desc-2" class="text-muted-foreground truncate">Sidecar for managing Android Virtual Devices (list, start, stop, create, remove) via the android CLI.</span>
+          </button>
+        </div>
         <div data-markdown-root>
           <p id="md-p">Run <code>/gdrive search</code> to locate files quickly.</p>
         </div>
-        <footer><dd data-testid="plugin-detail-footer-version">0.0.13</dd></footer>
+        <footer>
+          <dd data-testid="plugin-detail-footer-author">Android Developer Tools Team</dd>
+          <dd data-testid="plugin-detail-footer-version">0.0.13</dd>
+        </footer>
+      </div>
+      <div role="dialog" id="sidecar-modal">
+        <p id="sidecar-modal-desc" class="text-muted-foreground">Inspect live Android Compose preview frames without leaving the workspace.</p>
       </div>
     </div>
   </body></html>`);
@@ -192,6 +208,9 @@ test('plugin detail translates all sections completely, recovers on React reuse,
     'Download the Q3 report as a PDF': '下载 PDF 格式的第三季度报告',
     'Find and organize your Google Drive. Search across your files, tidy up folders, share them with the right people, and download or export them as PDF, CSV, or Markdown.': '查找并整理您的 Google 云端硬盘。搜索文件、整理文件夹、与合适的人共享，以及下载或导出为 PDF、CSV 或 Markdown。',
     'Browse, search, and manage Google Drive files and folders.': '浏览、搜索和管理 Google 云端硬盘文件和文件夹。',
+    'Renders Jetpack Compose previews with `android preview` and shows them in a pane.': '使用 `android preview` 渲染 Jetpack Compose 预览并在侧边面板中展示。',
+    'Sidecar for managing Android Virtual Devices (list, start, stop, create, remove) via the android CLI.': '用于通过 android CLI 管理 Android 虚拟设备（列表、启动、停止、创建、删除）的辅助侧边服务。',
+    'Inspect live Android Compose preview frames without leaving the workspace.': '无需离开工作区即可实时查看 Android Compose 预览画面。',
     'Run ⟦0⟧ to locate files quickly.': '运行 ⟦0⟧ 快速定位文件。',
     'Inspect repository pull requests and review comments.': '检查仓库 Pull Request 及代码评审意见。'
   };
@@ -227,8 +246,16 @@ test('plugin detail translates all sections completely, recovers on React reuse,
   );
   assert.equal(document.querySelector('[data-testid="doc-row-title"]').textContent, '/gdrive');
   assert.equal(document.getElementById('cmd-desc').textContent, '浏览、搜索和管理 Google 云端硬盘文件和文件夹。');
+  // UI Plugins tab: titles stay intact, descriptions translate completely
+  assert.equal(document.getElementById('ui-plugin-title-1').textContent, 'Android Compose Preview');
+  assert.equal(document.getElementById('ui-plugin-desc-1').textContent, '使用 `android preview` 渲染 Jetpack Compose 预览并在侧边面板中展示。');
+  assert.equal(document.getElementById('ui-plugin-title-2').textContent, 'Android Device Hub');
+  assert.equal(document.getElementById('ui-plugin-desc-2').textContent, '用于通过 android CLI 管理 Android 虚拟设备（列表、启动、停止、创建、删除）的辅助侧边服务。');
+  // Plugin sub-item dialog without doc-row-modal also translates
+  assert.equal(document.getElementById('sidecar-modal-desc').textContent, '无需离开工作区即可实时查看 Android Compose 预览画面。');
   assert.equal(document.getElementById('md-p').textContent, '运行 /gdrive search 快速定位文件。');
   assert.equal(document.getElementById('md-p').querySelector('code').textContent, '/gdrive search');
+  assert.equal(document.querySelector('[data-testid="plugin-detail-footer-author"]').textContent, 'Android Developer Tools Team');
   assert.equal(document.querySelector('[data-testid="plugin-detail-footer-version"]').textContent, '0.0.13');
 
   // Floating bar appears in plugin detail and toggles original/translated losslessly

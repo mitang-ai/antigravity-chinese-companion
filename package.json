@@ -1,6 +1,6 @@
 {
   "name": "antigravity-chinese-companion",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Lightweight localization companion for Google Antigravity's native Simplified Chinese mode: natural translations for slash commands, built-in skills, plugins, desktop menus, and native zh-CN terminology polish.",
   "main": "src/cli.js",
   "bin": {
